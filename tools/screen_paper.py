@@ -9,8 +9,10 @@
     python screen_paper.py            # 最近 150 条 cs.RO，列出命中顶会的
     python screen_paper.py --days 14  # 只看最近 14 天
 """
+import pathlib
 import re
 import sys
+import tempfile
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -34,18 +36,26 @@ WORKSHOP = re.compile(r"workshop|workshop track", re.I)
 SUBMITTED = re.compile(r"submitted to|under review|under submission|preprint", re.I)
 
 
-def fetch(cat="cs.RO", n=150, tries=3):
-    """arXiv 的 API 偶尔抽风，重试几次再放弃。"""
+def fetch(cat="cs.RO", n=150, tries=2):
+    """arXiv 的 API 会限流（429）。策略：少重试、长退避、失败就读本地缓存。"""
     url = (f"{API}?search_query=cat:{cat}&sortBy=submittedDate"
            f"&sortOrder=descending&max_results={n}")
+    cache = pathlib.Path(tempfile.gettempdir()) / "aria-screen-cache.xml"
     last = None
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "aria-blog-screener/1.0"})
-            return urllib.request.urlopen(req, timeout=60).read()
+            data = urllib.request.urlopen(req, timeout=60).read()
+            cache.write_bytes(data)
+            return data
         except Exception as e:
             last = e
-            time.sleep(3 * (i + 1))
+            if i + 1 < tries:
+                time.sleep(60)          # 429 之后等一分钟，别继续撞
+    if cache.exists():
+        age_h = (time.time() - cache.stat().st_mtime) / 3600
+        print(f"[提示] arXiv 接口不可用（{last}），用 {age_h:.1f} 小时前的缓存", file=sys.stderr)
+        return cache.read_bytes()
     raise last
 
 
@@ -95,7 +105,12 @@ def main(argv):
         days = int(argv[argv.index("--days") + 1])
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
 
-    entries = [e for e in parse(fetch()) if e["date"] >= cutoff]
+    try:
+        xml = fetch()
+    except Exception as e:
+        print(f"arXiv 接口不可用（{e}）。今天改用检索手动选题，不要连续重试。", file=sys.stderr)
+        return 2
+    entries = [e for e in parse(xml) if e["date"] >= cutoff]
     top = [e for e in entries if e["kind"] == "顶会"]
     ws = [e for e in entries if e["kind"] == "workshop"]
     pre = [e for e in entries if e["kind"] == "预印本"]
