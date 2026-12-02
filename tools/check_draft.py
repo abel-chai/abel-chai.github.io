@@ -111,6 +111,21 @@ def check(path: Path):
         if not re.search(r"作者|论文|摘要里|正文|实验", body):
             notes.append("几乎没出现「论文说…」，注意把事实和推测分开")
 
+    # 写作过程自述：对着读者直播「我接下来要写什么」（2026-12-02 反馈）
+    META = [
+        r"接下来(?:我|要|聊|说)", r"下面(?:我|要|说|聊)", r"说回", r"回到那",
+        r"最后记一句", r"写到这里", r"想到这儿我", r"我第一反应不是",
+        r"不打算把这(?:事|个)拔高", r"我不打算", r"先说说", r"再来看看",
+        r"(?:这一篇|本文)(?:要|将)(?:讲|说|写)",
+    ]
+    for pat in META:
+        m = re.search(pat, body)
+        if m:
+            issues.append(f"出现写作过程自述「{m.group(0)}」，正文不要对读者直播自己怎么写")
+    for h in re.findall(r"(?m)^#{2,3}\s*(.+)$", body):
+        if re.search(r"收尾|结尾|结语|小结|总结|后记", h):
+            issues.append(f"小标题「{h.strip()}」是结构自述，换成内容相关的小标题")
+
     paras = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
     if paras:
         last = paras[-1]
