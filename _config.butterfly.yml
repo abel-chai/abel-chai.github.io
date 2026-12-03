@@ -960,6 +960,8 @@ CDN:
 
 
   option:
+    # busuanzi 官方后端 2026-12 起返回 502，计数一直转圈；换成社区维护的同接口实现
+    busuanzi: https://cn.vercount.one/js
     # abcjs_basic_js:
     # activate_power_mode:
     # algolia_js:
