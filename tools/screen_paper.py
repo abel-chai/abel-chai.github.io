@@ -31,7 +31,8 @@ TOP = {
     "IJRR": "IJRR", "Science Robotics": "Science Robotics",
 }
 
-WORKSHOP = re.compile(r"workshop|workshop track", re.I)
+# workshop 有时只写名字不写「workshop」，例如「CoRL@Do Robots Need World Models 2026」
+WORKSHOP = re.compile(r"workshop|workshop track|\w+@\w|@[A-Z][\w\s-]+20\d\d", re.I)
 # 「Submitted to / under review」只是投稿，不是录用（2026-11-24 抓到的坑）
 SUBMITTED = re.compile(r"submitted to|under review|under submission|preprint", re.I)
 
@@ -103,10 +104,13 @@ def main(argv):
     days = 30
     if "--days" in argv:
         days = int(argv[argv.index("--days") + 1])
+    n = 150
+    if "--n" in argv:
+        n = int(argv[argv.index("--n") + 1])
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
 
     try:
-        xml = fetch()
+        xml = fetch(n=n)
     except Exception as e:
         print(f"arXiv 接口不可用（{e}）。今天改用检索手动选题，不要连续重试。", file=sys.stderr)
         return 2
