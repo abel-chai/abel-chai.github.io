@@ -34,7 +34,7 @@ TOP = {
 # workshop 有时只写名字不写「workshop」，例如「CoRL@Do Robots Need World Models 2026」
 WORKSHOP = re.compile(r"workshop|workshop track|\w+@\w|@[A-Z][\w\s-]+20\d\d", re.I)
 # 「Submitted to / under review」只是投稿，不是录用（2026-11-24 抓到的坑）
-SUBMITTED = re.compile(r"submitted to|under review|under submission|preprint", re.I)
+SUBMITTED = re.compile(r"submitted (?:to|at|for)|under review|under submission|preprint|in submission", re.I)
 
 
 def fetch(cat="cs.RO", n=150, tries=2):
